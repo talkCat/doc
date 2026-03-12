@@ -1,0 +1,54 @@
+services:
+  mysql-nacos:
+    image: mysql:8.0.36
+    container_name: mysql-nacos
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: Nacos@123456
+      MYSQL_DATABASE: nacos_config
+      MYSQL_INITDB_SKIP_TZINFO: "1"
+      TZ: Asia/Shanghai
+    volumes:
+      - /data/mysql-nacos/data:/var/lib/mysql
+      - /data/mysql-nacos/conf:/etc/mysql/conf.d
+    ports:
+      - "3306:3306"
+    networks:
+      - nacos-network
+    command:
+      --default-authentication-plugin=mysql_native_password
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+
+  nacos:
+    image: nacos/nacos-server:v2.3.0
+    container_name: nacos-server
+    restart: always
+    depends_on:
+      - mysql-nacos
+    environment:
+      MODE: standalone
+      JVM_OPTS: "-Xms512m -Xmx512m -Xmn256m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
+      TZ: Asia/Shanghai
+      # ========== 官方标准认证参数（关键修改）==========
+      # 1. 开启认证
+      NACOS_AUTH_ENABLE: "true"
+      # 2. 服务端身份标识（官方标准环境变量名）
+      NACOS_CORE_AUTH_SERVER_IDENTITY_KEY: "nacos-server-key"
+      NACOS_CORE_AUTH_SERVER_IDENTITY_VALUE: "nacos-server-value-2026"
+      # 3. 认证令牌（官方标准名）
+      NACOS_CORE_AUTH_PLUGIN_NACOS_TOKEN_SECRET_KEY: "SecretKey0123456789012345678901234567890123456789"
+    volumes:
+      - /data/nacos/logs:/home/nacos/logs
+      - /data/nacos/conf:/home/nacos/conf
+    ports:
+      - "8848:8848"
+      - "9848:9848"
+      - "9849:9849"
+    networks:
+      - nacos-network
+
+networks:
+  nacos-network:
+    driver: bridge
+
